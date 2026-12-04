@@ -1,0 +1,54 @@
+name: CI - Biblioteca API
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download do código-fonte do repositório
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      # 2. Configuração do ambiente Java
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # 3. Instalação das dependências via Maven
+      - name: Instalar dependências
+        run: ./mvnw -B dependency:go-offline
+
+      # 4. Compilação da aplicação Spring Boot
+      - name: Compilar aplicação
+        run: ./mvnw -B compile
+
+      # 5. Execução dos testes automatizados (JUnit 5 + MockMvc)
+      - name: Executar testes
+        run: ./mvnw -B test
+
+      # 6. Geração do arquivo .jar
+      - name: Gerar arquivo JAR
+        run: ./mvnw -B package -DskipTests
+
+      # 7. Publicação do resultado: relatórios de teste e o .jar
+      - name: Publicar relatórios de teste
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios-de-teste
+          path: target/surefire-reports/
+
+      - name: Publicar JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: biblioteca-jar
+          path: target/*.jar
